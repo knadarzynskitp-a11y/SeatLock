@@ -23,3 +23,13 @@ export const eventLimiter = rateLimit({
 		sendCommand: (...args: string[]) => client.sendCommand(args),
 	}),
 });
+export const bookingLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000, 
+	limit: 300, 
+	standardHeaders: true, 
+	legacyHeaders: false, 
+	store: new RedisStore({
+		 prefix: 'rl:booking:',
+		sendCommand: (...args: string[]) => client.sendCommand(args),
+	}),
+});

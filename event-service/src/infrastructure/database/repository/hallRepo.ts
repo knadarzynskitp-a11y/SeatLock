@@ -1,6 +1,7 @@
 import {pool} from '../db.js'
 import * as Interfaces from '../../../application/ports/hallPorts.js'
 import { ConflictError, NotFoundError } from '../../../application/errors/errors.js'
+import type { HallListItem } from '../../../domain/entities/entities.js'
 
 export const hallRepository: Interfaces.IhallRepository = {
     async createHall(hall) {
@@ -8,6 +9,18 @@ export const hallRepository: Interfaces.IhallRepository = {
             `INSERT INTO halls (name, country, "zipCode", city, street, number, institution) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
             [hall.name, hall.country, hall.zipCode, hall.city, hall.street, hall.number, hall.institution]
         )
+    },
+
+    async takeHalls() {
+        const result = await pool.query<HallListItem>(
+            `SELECT h.id, h.name, h.city, COALESCE(array_agg(DISTINCT s.sector) FILTER (WHERE s.sector IS NOT NULL), '{}') AS sectors, COUNT(s.id)::int AS "seatCount"
+            FROM halls AS h
+            LEFT JOIN seats AS s ON s."hallId" = h.id
+            GROUP BY h.id
+            ORDER BY h.name`
+        )
+
+        return result.rows
     },
 }
 

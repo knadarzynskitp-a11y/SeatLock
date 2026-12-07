@@ -6,8 +6,17 @@
       - ./api-gateway/.env
       environment:
         REDIS_URL: redis://redis:6379
+        AUTH_SERVICE_URL: http://identity-service:3001
+        EVENT_SERVICE_URL: http://event-service:3002
+        BOOKING_SERVICE_URL: http://booking-service:3003
       depends_on:
         redis:
+          condition: service_started
+        identity-service:
+          condition: service_started
+        event-service:
+          condition: service_started
+        booking-service:
           condition: service_started
 
     identity-service:
@@ -24,9 +33,11 @@
       depends_on:
         identity-db:
           condition: service_healthy
+        migrate-identity:
+          condition: service_completed_successfully
         redis:
           condition: service_started
-    
+
     event-service:
       build: ./event-service
       ports: ["3002:3002"]
@@ -38,11 +49,41 @@
         DB_NAME: event
         DB_USER: postgres
         DB_PASSWORD: ${EVENT_DB_PASSWORD}
+        IDENTITY_SERVICE_URL: http://identity-service:3001
       depends_on:
         event-db:
           condition: service_healthy
+        migrate-event:
+          condition: service_completed_successfully
         redis:
           condition: service_started
+
+    booking-service:
+      build: ./booking-service
+      ports: ["3003:3003"]
+      env_file:
+      - './booking-service/.env'
+      environment:
+        DB_HOST: booking-db
+        DB_PORT: "5432"
+        DB_NAME: booking
+        DB_USER: postgres
+        DB_PASSWORD: ${BOOKING_DB_PASSWORD}
+        IDENTITY_SERVICE_URL: http://identity-service:3001
+        EVENT_SERVICE_URL: http://event-service:3002
+        PAYMENT_SERVICE_URL: http://payment-service:3004
+      depends_on:
+        booking-db:
+          condition: service_healthy
+        migrate-booking:
+          condition: service_completed_successfully
+        payment-service:
+          condition: service_started
+
+    payment-service:
+      build: ./payment-service
+      env_file:
+      - './payment-service/.env'
 
 
     identity-db:
@@ -73,6 +114,20 @@
         timeout: 5s
         retries: 10
 
+    booking-db:
+      image: postgres:18
+      environment:
+        POSTGRES_DB: booking
+        POSTGRES_USER: postgres
+        POSTGRES_PASSWORD: ${BOOKING_DB_PASSWORD}
+      volumes:
+        - booking-data:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U postgres -d booking"]
+        interval: 5s
+        timeout: 5s
+        retries: 10
+
     redis:
       image: redis:7-alpine
       restart: unless-stopped
@@ -86,11 +141,11 @@
       build: ./identity-service
       command: npm run migrate:up
       environment:
-        PGHOST: db
+        PGHOST: identity-db
         PGPORT: 5432
-        PGUSER: ${DB_USER}
-        PGPASSWORD: ${DB_PASSWORD}
-        PGDATABASE: ${DB_NAME}
+        PGUSER: postgres
+        PGPASSWORD: ${IDENTITY_DB_PASSWORD}
+        PGDATABASE: identity
       depends_on:
         identity-db:
           condition: service_healthy
@@ -109,7 +164,22 @@
         event-db:
           condition: service_healthy
       restart: "no"
+
+    migrate-booking:
+      build: ./booking-service
+      command: npm run migrate:up
+      environment:
+        PGHOST: booking-db
+        PGPORT: 5432
+        PGUSER: postgres
+        PGPASSWORD: ${BOOKING_DB_PASSWORD}
+        PGDATABASE: booking
+      depends_on:
+        booking-db:
+          condition: service_healthy
+      restart: "no"
   volumes:
     identity-data:
     event-data:
+    booking-data:
     redis_data:

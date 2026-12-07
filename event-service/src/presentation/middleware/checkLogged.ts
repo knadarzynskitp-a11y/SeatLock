@@ -6,7 +6,7 @@ export async function checkLogged(req: Request, res: Response, next: NextFunctio
 {
     try
     {
-        const response = await fetch("http://identity-service:3001/logged", {
+        const response = await fetch(`${process.env.IDENTITY_SERVICE_URL ?? "http://identity-service:3001"}/logged`, {
             headers: {cookie: req.headers.cookie ?? ""},
             signal: AbortSignal.timeout(5000)
         });

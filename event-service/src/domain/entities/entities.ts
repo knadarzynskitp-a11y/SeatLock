@@ -1,7 +1,6 @@
 export interface Event {
     id: number | null;
     name: string;
-    price: string;
     description?: string;
     startDate: Date;
     endDate: Date;
@@ -9,9 +8,17 @@ export interface Event {
     createdAt: Date;
 }
 
-export type newEvent = Omit<Event, "id" | "createdAt">
+export interface SectorPrice {
+    sector: string;
+    price: string;
+}
 
-export type EventListItem = Pick<Event, "id" | "name" | "price" | "startDate"> & {
+export type newEvent = Omit<Event, "id" | "createdAt"> & {
+    prices: SectorPrice[];
+}
+
+export type EventListItem = Pick<Event, "id" | "name" | "startDate"> & {
+    minPrice: string | null;
     hallName: string;
     hallCity: string;
 }
@@ -24,6 +31,20 @@ export type EventDetails = Omit<Event, "createdAt"> & {
     hallStreet: string;
     hallNumber: string | null;
     hallInstitution: string | null;
+    prices: SectorPrice[];
+}
+
+export interface EventSeat {
+    id: number;
+    sector: string;
+    row: number;
+    seatNumber: number;
+    price: string;
+}
+
+export interface EventSeats {
+    event: Pick<Event, "id" | "name" | "startDate" | "endDate">;
+    seats: EventSeat[];
 }
 
 export interface Seat {
@@ -55,3 +76,8 @@ export interface Hall {
 }
 
 export type newHall = Omit<Hall, "id" | "createdAt">
+
+export type HallListItem = Pick<Hall, "id" | "name" | "city"> & {
+    sectors: string[];
+    seatCount: number;
+}

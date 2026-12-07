@@ -39,3 +39,23 @@ export const eventProxy = createProxyMiddleware({
         }
     }
 });
+
+export const bookingProxy = createProxyMiddleware({
+    target: process.env.BOOKING_SERVICE_URL ?? "http://booking-service:3003",
+    changeOrigin: true,
+    proxyTimeout: 15000,
+
+    on: {
+        error: (err, req, res) => {
+            if ("writeHead" in res && !res.headersSent) {
+                res.writeHead(502, {
+                    "Content-Type": "application/json"
+                });
+
+                res.end(JSON.stringify({
+                    message: "BookingService unavailable"
+                }));
+            }
+        }
+    }
+});

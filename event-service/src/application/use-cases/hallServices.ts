@@ -155,3 +155,8 @@ export async function createHallService(
     }
     
 }
+
+export async function takeHallsService(hallRepository: IhallRepository)
+{
+    return await hallRepository.takeHalls();
+}
